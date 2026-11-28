@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS Cost &amp; Security Audit · XXXXXXXXXXXX</title>
+<style>
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --text: #1b1f24; --muted: #5b6573; --border: #dde1e6;
+  --accent: #1f5fbf; --code-bg: #f0f2f5;
+  --critical: #a4161a; --critical-bg: #fde8e8;
+  --high: #c2410c; --high-bg: #ffedd5;
+  --medium: #a16207; --medium-bg: #fef3c7;
+  --low: #3f6212; --low-bg: #ecfccb;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418; --surface: #1a1f25; --text: #e6e9ed; --muted: #9aa4b1; --border: #2c333c;
+    --accent: #6ea8fe; --code-bg: #0d1014;
+    --critical: #ff8a8a; --critical-bg: #3b1416;
+    --high: #fdba74; --high-bg: #3a2210;
+    --medium: #fcd34d; --medium-bg: #352a0b;
+    --low: #bef264; --low-bg: #1e2a0e;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+main { max-width: 1080px; margin: 0 auto; padding: 32px 24px 48px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+h3 { font-size: 16px; margin: 0; }
+a { color: var(--accent); }
+code, pre { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.subtitle { color: var(--muted); margin: 0 0 20px; }
+.demo { border: 1px solid var(--accent); border-left-width: 4px; background: var(--surface); padding: 10px 14px; border-radius: 6px; margin: 0 0 20px; }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin: 0; }
+.meta dt { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.meta dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+.card .label { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.card .value { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.card.waste { grid-column: span 2; border-color: var(--accent); }
+.card.waste .value { color: var(--accent); }
+.card.critical .value { color: var(--critical); } .card.high .value { color: var(--high); }
+.card.medium .value { color: var(--medium); } .card.low .value { color: var(--low); }
+.note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+.warn { background: var(--high-bg); color: var(--text); border-radius: 6px; padding: 10px 14px; margin-top: 12px; }
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; background: var(--surface); }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.res code { font-size: 12px; }
+.sev { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.sev.critical { color: var(--critical); background: var(--critical-bg); }
+.sev.high { color: var(--high); background: var(--high-bg); }
+.sev.medium { color: var(--medium); background: var(--medium-bg); }
+.sev.low { color: var(--low); background: var(--low-bg); }
+.finding { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 18px; margin-top: 12px; break-inside: avoid; }
+.finding header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+.finding .ref { color: var(--muted); font-weight: 600; }
+.finding .cost { margin-left: auto; font-weight: 650; font-variant-numeric: tabular-nums; }
+.finding dl { display: grid; grid-template-columns: 130px 1fr; gap: 6px 14px; margin: 0; }
+.finding dt { color: var(--muted); font-size: 13px; }
+.finding dd { margin: 0; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin: 4px 0 0; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+.fixnote { color: var(--muted); font-size: 12px; }
+footer { margin-top: 40px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); padding-top: 14px; }
+@media (max-width: 640px) {
+  main { padding: 20px 16px 32px; }
+  .card.waste { grid-column: span 1; }
+  .finding dl { grid-template-columns: 1fr; }
+  .finding dt { margin-top: 6px; }
+}
+@media print {
+  body { background: #fff; font-size: 12px; }
+  main { max-width: none; padding: 0; }
+  .card, .finding, .table-wrap, .meta { border-color: #ccc; }
+  h2 { break-after: avoid; }
+  tr, .finding { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+  pre { white-space: pre-wrap; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>AWS Cost &amp; Security Audit</h1>
+<p class="subtitle">Read-only review of cost waste and security misconfigurations, with suggested fixes.</p>
+
+<dl class="meta">
+  <div><dt>Account</dt><dd>XXXXXXXXXXXX</dd></div>
+  <div><dt>Scanned</dt><dd>2026-11-28 10:27 UTC</dd></div>
+  <div><dt>Regions</dt><dd>ap-southeast-1</dd></div>
+  <div><dt>Tool</dt><dd>cloudaudit v0.1.0</dd></div>
+</dl>
+
+<h2 id="summary">Summary</h2>
+<div class="cards">
+  <div class="card waste"><div class="label">Estimated monthly waste</div><div class="value">$0.00</div><div class="note">estimate · 0 cost finding(s)</div></div>
+  <div class="card critical"><div class="label">CRITICAL</div><div class="value">1</div></div>
+  <div class="card high"><div class="label">HIGH</div><div class="value">2</div></div>
+  <div class="card medium"><div class="label">MEDIUM</div><div class="value">1</div></div>
+  <div class="card low"><div class="label">LOW</div><div class="value">0</div></div>
+  
+</div>
+<p class="note">4 finding(s): 0 cost, 4 security.
+All USD figures are estimates from on-demand list prices (storage or hourly charges only) and exclude discounts, free tier, data transfer and usage-based charges. Confirm against your bill before acting.</p>
+
+
+<h2 id="cost">Cost findings</h2>
+<p>No cost findings.</p>
+
+<h2 id="security">Security findings</h2>
+
+<div class="table-wrap"><table>
+<thead><tr><th>#</th><th>Severity</th><th>Region</th><th>Finding</th></tr></thead>
+<tbody>
+<tr><td><a href="#s1">S1</a></td><td><span class="sev critical">CRITICAL</span></td><td>global</td><td>Root user has access keys</td></tr>
+<tr><td><a href="#s2">S2</a></td><td><span class="sev high">HIGH</span></td><td>global</td><td>No multi-region CloudTrail trail is logging</td></tr>
+<tr><td><a href="#s3">S3</a></td><td><span class="sev high">HIGH</span></td><td>global</td><td>Account-level S3 Block Public Access is not fully enabled</td></tr>
+<tr><td><a href="#s4">S4</a></td><td><span class="sev medium">MEDIUM</span></td><td>ap-southeast-1</td><td>EBS encryption by default is off in ap-southeast-1</td></tr>
+</tbody>
+</table></div>
+<article class="finding" id="s1">
+<header><span class="ref">S1</span><span class="sev critical">CRITICAL</span><h3>Root user has access keys</h3></header>
+<dl>
+  <dt>Resource</dt><dd><code>root/access-keys</code> · global · <code>root-account</code></dd>
+  <dt>Evidence</dt><dd>GetAccountSummary: AccountAccessKeysPresent=1. Root keys cannot be limited by any IAM policy.</dd>
+  <dt>Recommendation</dt><dd>Sign in as the root user, check when each key was last used, move any automation to an IAM role, then delete the root access keys. <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html">AWS docs</a></dd>
+  
+</dl>
+</article>
+<article class="finding" id="s2">
+<header><span class="ref">S2</span><span class="sev high">HIGH</span><h3>No multi-region CloudTrail trail is logging</h3></header>
+<dl>
+  <dt>Resource</dt><dd><code>cloudtrail</code> · global · <code>cloudtrail-multi-region</code></dd>
+  <dt>Evidence</dt><dd>DescribeTrails returned no trails.</dd>
+  <dt>Recommendation</dt><dd>Create one multi-region trail (or an organization trail) delivering to a dedicated, access-restricted S3 bucket, with log file validation on. Without it there is no durable record of API activity for incident response. <a href="https://docs.aws.amazon.com/awscloudtrail/latest/userguide/receive-cloudtrail-log-files-from-multiple-regions.html">AWS docs</a></dd>
+  <dt>Suggested fix</dt><dd><pre>aws cloudtrail create-trail --name account-audit --s3-bucket-name &lt;log-bucket&gt; --is-multi-region-trail --enable-log-file-validation
+aws cloudtrail start-logging --name account-audit</pre><span class="fixnote">Review before running. cloudaudit never runs it.</span></dd>
+</dl>
+</article>
+<article class="finding" id="s3">
+<header><span class="ref">S3</span><span class="sev high">HIGH</span><h3>Account-level S3 Block Public Access is not fully enabled</h3></header>
+<dl>
+  <dt>Resource</dt><dd><code>account/XXXXXXXXXXXX</code> · global · <code>s3-public-access-block</code></dd>
+  <dt>Evidence</dt><dd>Settings off at account level: BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets. Any bucket can be made public by a policy or ACL change.</dd>
+  <dt>Recommendation</dt><dd>Turn on all four settings at account level unless a bucket must serve public content directly; serve such content through CloudFront with Origin Access Control instead. <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html">AWS docs</a></dd>
+  <dt>Suggested fix</dt><dd><pre>aws s3control put-public-access-block --account-id XXXXXXXXXXXX --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true</pre><span class="fixnote">Review before running. cloudaudit never runs it.</span></dd>
+</dl>
+</article>
+<article class="finding" id="s4">
+<header><span class="ref">S4</span><span class="sev medium">MEDIUM</span><h3>EBS encryption by default is off in ap-southeast-1</h3></header>
+<dl>
+  <dt>Resource</dt><dd><code>ebs-encryption-by-default</code> · ap-southeast-1 · <code>ebs-encryption-default</code></dd>
+  <dt>Evidence</dt><dd>GetEbsEncryptionByDefault returned false: new volumes and snapshot copies in this region are created unencrypted unless each request asks for encryption.</dd>
+  <dt>Recommendation</dt><dd>Turn on encryption by default. It applies to new volumes only; existing unencrypted volumes need a snapshot, an encrypted copy and a restore. <a href="https://docs.aws.amazon.com/ebs/latest/userguide/encryption-by-default.html">AWS docs</a></dd>
+  <dt>Suggested fix</dt><dd><pre>aws ec2 enable-ebs-encryption-by-default --region ap-southeast-1</pre><span class="fixnote">Review before running. cloudaudit never runs it.</span></dd>
+</dl>
+</article>
+
+
+
+<h2 id="coverage">Scan coverage</h2>
+<p><strong>Regions scanned:</strong> ap-southeast-1. Account-wide checks are reported as <code>global</code>.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Check</th><th>Category</th><th>Scope</th><th class="num">Findings</th><th class="num">Errors</th></tr></thead>
+<tbody>
+<tr><td><code>ebs-unattached</code> Unattached EBS volumes</td><td>cost</td><td>per region</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td><code>ebs-gp2-to-gp3</code> gp2 volumes that can move to gp3</td><td>cost</td><td>per region</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td><code>ebs-snapshot-orphaned</code> Old snapshots of deleted volumes</td><td>cost</td><td>per region</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td><code>eip-unassociated</code> Unassociated Elastic IPs</td><td>cost</td><td>per region</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td><code>ec2-stopped</code> Long-stopped EC2 instances</td><td>cost</td><td>per region</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td><code>nat-idle</code> Idle NAT Gateways</td><td>cost</td><td>per region</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td><code>elb-idle</code> Idle load balancers</td><td>cost</td><td>per region</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td><code>sg-open-admin-ports</code> Security groups open to the internet on admin/DB ports</td><td>security</td><td>per region</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td><code>ebs-encryption-default</code> EBS encryption by default disabled</td><td>security</td><td>per region</td><td class="num">1</td><td class="num">0</td></tr>
+<tr><td><code>rds-unencrypted</code> Unencrypted RDS instances</td><td>security</td><td>per region</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td><code>rds-public</code> Publicly accessible RDS instances</td><td>security</td><td>per region</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td><code>s3-public-access-block</code> S3 Block Public Access not fully enabled</td><td>security</td><td>account</td><td class="num">1</td><td class="num">0</td></tr>
+<tr><td><code>iam-user-no-mfa</code> IAM console users without MFA</td><td>security</td><td>account</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td><code>iam-access-key-age</code> Old or unused IAM access keys</td><td>security</td><td>account</td><td class="num">0</td><td class="num">0</td></tr>
+<tr><td><code>root-account</code> Root user with access keys or without MFA</td><td>security</td><td>account</td><td class="num">1</td><td class="num">0</td></tr>
+<tr><td><code>cloudtrail-multi-region</code> No logging multi-region CloudTrail trail</td><td>security</td><td>account</td><td class="num">1</td><td class="num">0</td></tr>
+</tbody>
+</table></div>
+<p class="note">All checks completed without errors.</p>
+
+<footer>Generated by cloudaudit v0.1.0 on 2026-11-28 10:27 UTC in 3.9s. Read-only: the scan used only Describe, Get and List API calls and changed nothing. Fix commands are suggestions to review; cloudaudit never runs them.</footer>
+</main>
+</body>
+</html>
+
